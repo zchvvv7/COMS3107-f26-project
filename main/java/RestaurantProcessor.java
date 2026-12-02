@@ -21,12 +21,22 @@ public class RestaurantProcessor {
     }
 
 
-
     public Optional<Inspection> getInspectionForRestaurant(String dba) {
         requireNonBlank(dba, "Restaurant name");
         for (Inspection inspection : inspections) {
             if (sameText(inspection.restaurant, dba)) {
                 return Optional.of(inspection);
+            }
+        }
+        return Optional.empty();
+    }
+
+
+    public Optional<RestaurantSummary> getRestaurantInfo(String selection) {
+        requireNonBlank(selection, "Restaurant name");
+        for (Rating rating : ratings) {
+            if (sameText(rating.restaurant, selection)) {
+                return Optional.of(buildSummary(rating));
             }
         }
         return Optional.empty();
