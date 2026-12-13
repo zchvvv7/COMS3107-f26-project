@@ -1,6 +1,7 @@
 package restaurant.processor;
 
 import restaurant.common.Inspection;
+import restaurant.common.NeighborhoodReport;
 import restaurant.common.Rating;
 import restaurant.common.RestaurantSummary;
 import restaurant.common.ZipCode;
@@ -72,6 +73,95 @@ public class RestaurantProcessor {
         }
 
         results.sort((a, b) -> a.restaurant.compareToIgnoreCase(b.restaurant));
+        return results;
+    }
+
+    //Feature 3: Neighborhood Report
+    public Optional<NeighborhoodReport> getNeighborhoodReport(String neighborhood) {
+        if (neighborhood == null) {
+            throw new IllegalArgumentException("Neighborhood must not be null.");
+        }
+        List<RestaurantSummary> restaurants = getRestaurantsInNeighborhood(neighborhood);
+        if (restaurants.isEmpty()) {
+            return Optional.empty();
+        }
+
+        int count = restaurants.size();
+
+        double ratingSum = 0, scoreSum = 0, priceSum = 0;
+        int ratingCount = 0, scoreCount = 0, priceCount = 0;
+        Map<String, Integer> cuisineCounts = new HashMap<>();
+        int maxCount = 0;
+        for (RestaurantSummary s : restaurants) {
+            // Malformed values (e.g. a row RatingReader split wrong, or "N/A" when a
+            // restaurant has no inspection) are skipped instead of crashing the report.
+            try {
+                ratingSum += Double.parseDouble(s.rating.trim());
+                ratingCount++;
+            } catch (NumberFormatException e) {
+                // skip malformed rating
+            }
+            try {
+                scoreSum += Double.parseDouble(s.inspectionScore.trim());
+                scoreCount++;
+            } catch (NumberFormatException e) {
+                // skip missing or malformed inspection score
+            }
+            try {
+                priceSum += Double.parseDouble(s.priceLevel.trim());
+                priceCount++;
+            } catch (NumberFormatException e) {
+                // skip malformed price level
+            }
+            if (s.cuisine != null && !s.cuisine.isBlank()) {
+                String cuisine = s.cuisine.trim();
+                int newCount = cuisineCounts.getOrDefault(cuisine, 0) + 1;
+                cuisineCounts.put(cuisine, newCount);
+                if (newCount > maxCount) {
+                    maxCount = newCount;
+                }
+            }
+        }
+        if (ratingCount == 0 || scoreCount == 0 || priceCount == 0) {
+            throw new IllegalStateException("No numeric values to average.");
+        }
+        double avgRating = ratingSum / ratingCount;
+        double avgScore = scoreSum / scoreCount;
+        double avgPrice = priceSum / priceCount;
+
+        // Most common cuisine(s): keep every cuisine tied for the highest count
+        Set<String> topCuisines = new HashSet<>();
+        for (Map.Entry<String, Integer> entry : cuisineCounts.entrySet()) {
+            if (entry.getValue() == maxCount) {
+                topCuisines.add(entry.getKey());
+            }
+        }
+
+        return Optional.of(new NeighborhoodReport(
+                neighborhood.trim(), count, avgRating, avgScore, avgPrice, topCuisines));
+    }
+
+    // Feature 4: Restaurants by Price level
+    public List<RestaurantSummary> getRestaurantsByPriceLevel(String neighborhood, int price) {
+        if (neighborhood == null) {
+            throw new IllegalArgumentException("Neighborhood must not be null.");
+        }
+        if (price < 1 || price > 4) {
+            throw new IllegalArgumentException("Price level must be between 1 and 4.");
+        }
+        List<RestaurantSummary> results = new ArrayList<>();
+        for (RestaurantSummary r : getRestaurantsInNeighborhood(neighborhood)) {
+            try {
+                if (Integer.parseInt(r.priceLevel.trim()) <= price) {
+                    results.add(r);
+                }
+            } catch (NumberFormatException e) {
+                // skip malformed price level
+            }
+        }
+        // sort highest price first
+        results.sort((r1, r2) -> Integer.compare(
+                Integer.parseInt(r2.priceLevel.trim()), Integer.parseInt(r1.priceLevel.trim())));
         return results;
     }
 
