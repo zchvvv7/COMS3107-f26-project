@@ -76,7 +76,7 @@ public class RestaurantProcessor {
         return results;
     }
 
-    //Feature 3: builds a report for every restaurant in the neighborhood
+    //Feature 3: Neighborhood Report
     public Optional<NeighborhoodReport> getNeighborhoodReport(String neighborhood) {
         if (neighborhood == null) {
             throw new IllegalArgumentException("Neighborhood must not be null.");
