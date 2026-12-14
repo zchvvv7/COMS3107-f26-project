@@ -76,6 +76,55 @@ public class RestaurantProcessor {
         return results;
     }
 
+    // Feature 1: Search by Neighborhood and Cuisine
+    public List<RestaurantSummary> getRestaurantsByNeighborhoodAndCuisine(String neighborhood, String cuisine) {
+        requireNonBlank(cuisine, "Cuisine");
+        List<RestaurantSummary> results = new ArrayList<>();
+        for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
+            if (sameText(restaurant.cuisine, cuisine)) {
+                results.add(restaurant);
+            }
+        }
+        return results;
+    }
+
+    // Feature 2: Best Restaurants by Cuisine in Neighborhood
+    public List<RestaurantSummary> getBestRestaurantsByCuisineInNeighborhood(String neighborhood) {
+        Map<String, Double> highest = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        Map<String, List<RestaurantSummary>> best = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
+            if (restaurant.cuisine == null || restaurant.cuisine.isBlank() || restaurant.rating == null) {
+                continue;
+            }
+            double rating;
+            try {
+                rating = Double.parseDouble(restaurant.rating.trim());
+            } catch (NumberFormatException e) {
+                // skip malformed rating
+                continue;
+            }
+            if (!(rating >= 0 && rating <= 5)) {
+                continue;
+            }
+
+            String cuisine = restaurant.cuisine.trim();
+            double previous = highest.getOrDefault(cuisine, Double.NEGATIVE_INFINITY);
+            if (rating > previous) {
+                highest.put(cuisine, rating);
+                best.put(cuisine, new ArrayList<>());
+            }
+            if (rating >= previous) {
+                best.get(cuisine).add(restaurant);
+            }
+        }
+
+        List<RestaurantSummary> results = new ArrayList<>();
+        for (List<RestaurantSummary> winners : best.values()) {
+            results.addAll(winners);
+        }
+        return results;
+    }
+
     //Feature 3: Neighborhood Report
     public Optional<NeighborhoodReport> getNeighborhoodReport(String neighborhood) {
         if (neighborhood == null) {
