@@ -165,6 +165,97 @@ public class RestaurantProcessor {
         return results;
     }
 
+    // Feature 5: Top N Restaurants by Inspection Grade and Rating
+    public List<RestaurantSummary> getTopNRestaurants(String neighborhood, double minimumRating, String minimumGrade, int n) {
+        requireNonBlank(neighborhood, "Neighborhood");
+        if (!(minimumRating >= 0.0 && minimumRating <= 5.0)) {
+            throw new IllegalArgumentException("Minimum rating must be between 0 and 5.");
+        }
+        requireNonBlank(minimumGrade, "Inspection grade");
+        String normalizedGrade = minimumGrade.trim().toUpperCase();
+        int minimumGradeRank;
+
+        if (normalizedGrade.equals("A")) {
+            minimumGradeRank = 3;
+        } else if (normalizedGrade.equals("B")) {
+            minimumGradeRank = 2;
+        } else if (normalizedGrade.equals("C")) {
+            minimumGradeRank = 1;
+        } else {
+            throw new IllegalArgumentException("Inspection grade must be A, B, or C.");
+        }
+
+        if (n <= 0) {
+            throw new IllegalArgumentException("Number of restaurants must be positive.");
+        }
+
+        List<RestaurantSummary> restaurants = getRestaurantsInNeighborhood(neighborhood);
+        List<RestaurantSummary> results = new ArrayList<>();
+
+        for (RestaurantSummary restaurant : restaurants) {
+            if (restaurant.rating == null) {
+                continue;
+            }
+            double reviewRating;
+            try {
+                reviewRating = Double.parseDouble(restaurant.rating.trim());
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            if (!Double.isFinite(reviewRating)) {
+                continue;
+            }
+            int restaurantGradeRank;
+
+            if (sameText(restaurant.inspectionGrade, "A")) {
+                restaurantGradeRank = 3;
+            } else if (sameText(restaurant.inspectionGrade, "B")) {
+                restaurantGradeRank = 2;
+            } else if (sameText(restaurant.inspectionGrade, "C")) {
+                restaurantGradeRank = 1;
+            } else {
+                continue;
+            }
+
+            if (reviewRating >= minimumRating && restaurantGradeRank >= minimumGradeRank) {
+                results.add(restaurant);
+                if (results.size() == n) {
+                    break;
+                }
+            }
+        }
+        return results;
+    }
+
+    // Feature 6: Restaurants by Cuisine
+    public Map<String, List<RestaurantSummary>> getRestaurantsByCuisine(String cuisine) {
+        requireNonBlank(cuisine, "Cuisine");
+        Map<String, String> neighborhoodByZip = new HashMap<>();
+
+        for (ZipCode zipCode : zipCodes) {
+            if (zipCode.zip != null && zipCode.neighborhood != null && !zipCode.neighborhood.isBlank()) {
+                neighborhoodByZip.put(zipCode.zip.trim(), zipCode.neighborhood.trim());
+            }
+        }
+
+        Map<String, List<RestaurantSummary>> results = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+
+        for (Rating rating : ratings) {
+            if (!sameText(rating.cuisine, cuisine) || rating.zip == null) {
+                continue;
+            }
+            String neighborhood = neighborhoodByZip.get(rating.zip.trim());
+            if (neighborhood == null) {
+                continue;
+            }
+            results.computeIfAbsent(neighborhood, key -> new ArrayList<>()).add(buildSummary(rating));
+        }
+        for (List<RestaurantSummary> restaurants : results.values()) {
+            restaurants.sort((a, b) -> a.restaurant.compareToIgnoreCase(b.restaurant));
+        }
+        return results;
+    }
+
     // ---------------------------------------------------------------------
     // Helpers
     // ---------------------------------------------------------------------

@@ -1,6 +1,7 @@
 package restaurant.ui;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Scanner;
 
@@ -107,8 +108,95 @@ public class UI {
         System.out.println(result);
     }
 
+    public void doTopNRestaurants(Scanner scanner) {
+        System.out.println("Enter a neighborhood name: ");
+        String neighborhood = scanner.nextLine().trim();
+        if (neighborhood.isBlank()) {
+            System.out.println("No restaurants found");
+            return;
+        }
+
+        double minimumRating;
+        while (true) {
+            System.out.println("Enter a minimum review rating between 0 and 5.0: ");
+            String input = scanner.nextLine().trim();
+            try {
+                double value = Double.parseDouble(input);
+                if (value >= 0.0 && value <= 5.0) {
+                    minimumRating = value;
+                    break;
+                }
+            } catch (NumberFormatException e) {
+                // Invalid input is handled by the message below.
+            }
+            System.out.println("Invalid selection");
+        }
+
+        String minimumGrade;
+        while (true) {
+            System.out.println("Enter a minimum inspection grade (A, B, or C): ");
+            String input = scanner.nextLine().trim();
+            if (input.equalsIgnoreCase("A")) {
+                minimumGrade = "A";
+                break;
+            } else if (input.equalsIgnoreCase("B")) {
+                minimumGrade = "B";
+                break;
+            } else if (input.equalsIgnoreCase("C")) {
+                minimumGrade = "C";
+                break;
+            }
+            System.out.println("Invalid selection");
+        }
+
+        int n;
+        while (true) {
+            System.out.println("Enter the number of restaurants to display: ");
+            String input = scanner.nextLine().trim();
+            try {
+                int value = Integer.parseInt(input);
+                if (value > 0) {
+                    n = value;
+                    break;
+                }
+            } catch (NumberFormatException e) {
+                // Invalid input is handled by the message below.
+            }
+            System.out.println("Invalid selection");
+        }
+
+        List<RestaurantSummary> results = processor.getTopNRestaurants(neighborhood, minimumRating, minimumGrade, n);
+        if (results.isEmpty()) {
+            System.out.println("No restaurants found");
+        } else {
+            results.forEach(restaurant -> System.out.println(restaurant));
+        }
+    }
+
+    public void doRestaurantsByCuisine(Scanner scanner) {
+        System.out.println("Enter a cuisine type: ");
+        String cuisine = scanner.nextLine().trim();
+        if (cuisine.isBlank()) {
+            System.out.println("No restaurants found");
+            return;
+        }
+
+        Map<String, List<RestaurantSummary>> results = processor.getRestaurantsByCuisine(cuisine);
+        if (results.isEmpty()) {
+            System.out.println("No restaurants found");
+            return;
+        }
+
+        for (Map.Entry<String, List<RestaurantSummary>> entry : results.entrySet()) {
+            System.out.println(entry.getKey());
+            for (RestaurantSummary restaurant : entry.getValue()) {
+                System.out.println(restaurant);
+            }
+        }
+    }
+
     public void showMenu() {
-        System.out.println("1: Show inspection for restaurant\n2: Show restaurant info\n3: Get restaurants in neighborhood\n4: Show neighborhood report\n5: Show restaurants by price level\n0: Exit");
+        System.out.println("1: Show inspection for restaurant\n2: Show restaurant info\n3: Get restaurants in neighborhood\n4: Show neighborhood report\n5: Show restaurants by price level\n6: Top N restaurants by inspection grade and rating\n7: Restaurants by cuisine\n0: Exit");
     }
 
     public void start() {
@@ -134,6 +222,10 @@ public class UI {
                 doNeighborhoodReport(scanner);
             } else if (option == 5) {
                 doRestaurantsByPriceLevel(scanner);
+            } else if (option == 6) {
+                doTopNRestaurants(scanner);
+            } else if (option == 7) {
+                doRestaurantsByCuisine(scanner);
             } else if (option == 0) {
                 break;
             } else {
